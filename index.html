@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Edukasi: Tebak Makanan</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --wrong-color: #f44336;
+            --correct-color: #4CAF50;
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #333;
+            --shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #game-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            padding: 30px;
+            transition: transform 0.3s ease;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--primary-color);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        /* Stats Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .score-box {
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--secondary-color);
+        }
+
+        /* Question Section */
+        .question-card {
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .food-image {
+            width: 100%;
+            height: 250px;
+            background-color: #eee;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 5rem;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+            object-fit: contain;
+        }
+
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        /* Options */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .option-btn {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--secondary-color);
+            background-color: #f8fbff;
+            transform: translateY(-2px);
+        }
+
+        .option-btn.correct {
+            background-color: var(--correct-color) !important;
+            color: white;
+            border-color: var(--correct-color);
+        }
+
+        .option-btn.wrong {
+            background-color: var(--wrong-color) !important;
+            color: white;
+            border-color: var(--wrong-color);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* Navigation */
+        #next-btn {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            transition: background 0.3s;
+        }
+
+        #next-btn:hover {
+            background-color: #1976D2;
+        }
+
+        /* Result Screen */
+        .result-screen {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result-screen h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .final-score {
+            font-size: 4rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 480px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .food-image {
+                height: 180px;
+                font-size: 4rem;
+            }
+            #game-container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="quiz-section">
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        
+        <div class="header">
+            <div id="question-number">Soal 1/5</div>
+            <div class="score-box">Skor: <span id="current-score">0</span></div>
+        </div>
+
+        <div class="question-card">
+            <div id="food-visual" class="food-image">🍔</div>
+            <p class="question-text" id="question-prompt">Makanan apa ini?</p>
+            
+            <div id="options-container" class="options-grid">
+                <!-- Tombol pilihan akan muncul di sini -->
+            </div>
+
+            <button id="next-btn" onclick="handleNext()">Soal Berikutnya →</button>
+        </div>
+    </div>
+
+    <div id="result-section" class="result-screen">
+        <h2>Permainan Selesai!</h2>
+        <p>Skor Akhir Kamu:</p>
+        <span class="final-score" id="final-score-value">0</span>
+        <p id="result-message" style="margin-bottom: 25px; color: #666;"></p>
+        <button class="restart-btn" onclick="resetGame()">Main Lagi</button>
+    </div>
+</div>
+
+<script>
+    // Data Soal (Dapat ditambahkan lebih banyak di sini)
+    const quizData = [
+        {
+            visual: "🍕",
+            question: "Berasal dari Italia, roti bundar tipis dengan topping keju dan saus tomat disebut...",
+            options: ["Burger", "Pizza", "Spaghetti", "Taco"],
+            correct: 1
+        },
+        {
+            visual: "🍣",
+            question: "Makanan khas Jepang yang terdiri dari nasi asam dan ikan mentah adalah...",
+            options: ["Ramen", "Udon", "Sushi", "Dimsum"],
+            correct: 2
+        },
+        {
+            visual: "🍲",
+            question: "Makanan Indonesia berupa kuah kaldu daging dengan rempah-rempah yang kaya disebut...",
+            options: ["Soto", "Gado-gado", "Nasi Goreng", "Sate"],
+            correct: 0
+        },
+        {
+            visual: "🥐",
+            question: "Roti berbentuk bulan sabit yang sangat populer di Prancis adalah...",
+            options: ["Bagel", "Donat", "Croissant", "Muffin"],
+            correct: 2
+        },
+        {
+            visual: "🥙",
+            question: "Makanan Timur Tengah yang terdiri dari daging panggang dan sayuran dalam roti pita adalah...",
+            options: ["Kebab", "Falafel", "Kurry", "Hummus"],
+            correct: 0
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    // Elements
+    const quizSection = document.getElementById('quiz-section');
+    const resultSection = document.getElementById('result-section');
+    const optionsContainer = document.getElementById('options-container');
+    const foodVisual = document.getElementById('food-visual');
+    const questionPrompt = document.getElementById('question-prompt');
+    const nextBtn = document.getElementById('next-btn');
+    const scoreDisplay = document.getElementById('current-score');
+    const questionNumDisplay = document.getElementById('question-number');
+    const progressBar = document.getElementById('progress-bar');
+    const finalScoreDisplay = document.getElementById('final-score-value');
+    const resultMessage = document.getElementById('result-message');
+
+    // Inisialisasi Game
+    function initGame() {
+        showQuestion();
+    }
+
+    function showQuestion() {
+        answered = false;
+        const currentData = quizData[currentQuestionIndex];
+        
+        // Update UI
+        foodVisual.textContent = currentData.visual;
+        questionPrompt.textContent = currentData.question;
+        questionNumDisplay.textContent = `Soal ${currentQuestionIndex + 1}/${quizData.length}`;
+        nextBtn.style.display = 'none';
+        
+        // Update Progress Bar
+        const progressPercentage = (currentQuestionIndex / quizData.length) * 100;
+        progressBar.style.width = `${progressPercentage}%`;
+
+        // Render Options
+        optionsContainer.innerHTML = '';
+        currentData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex, clickedBtn) {
+        if (answered) return;
+        answered = true;
+
+        const currentData = quizData[currentQuestionIndex];
+        const buttons = optionsContainer.getElementsByClassName('option-btn');
+
+        if (selectedIndex === currentData.correct) {
+            // Jawaban Benar
+            clickedBtn.classList.add('correct');
+            score += 20; // 20 poin per soal (total 100)
+            scoreDisplay.textContent = score;
+        } else {
+            // Jawaban Salah
+            clickedBtn.classList.add('wrong');
+            // Tunjukkan yang benar
+            buttons[currentData.correct].classList.add('correct');
+        }
+
+        // Matikan semua tombol
+        for (let btn of buttons) {
+            btn.disabled = true;
+        }
+
+        // Tampilkan tombol lanjut
+        nextBtn.style.display = 'block';
+    }
+
+    function handleNext() {
+        currentQuestionIndex++;
+        
+        if (currentQuestionIndex < quizData.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        // Final Progress 100%
+        progressBar.style.width = '100%';
+        
+        quizSection.style.display = 'none';
+        resultSection.style.display = 'block';
+        finalScoreDisplay.textContent = score;
+
+        // Feedback Pesan
+        if (score === 100) {
+            resultMessage.textContent = "Luar biasa! Kamu ahli kuliner sejati!";
+        } else if (score >= 60) {
+            resultMessage.textContent = "Hebat! Kamu tahu banyak tentang makanan.";
+        } else {
+            resultMessage.textContent = "Jangan menyerah, ayo coba lagi untuk belajar lebih banyak!";
+        }
+    }
+
+    function resetGame() {
+        currentQuestionIndex = 0;
+        score = 0;
+        scoreDisplay.textContent = '0';
+        quizSection.style.display = 'block';
+        resultSection.style.display = 'none';
+        initGame();
+    }
+
+    // Jalankan game saat halaman dimuat
+    window.onload = initGame;
+</script>
+
+</body>
+</html>
